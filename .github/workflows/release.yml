@@ -28,7 +28,7 @@ jobs:
         run: echo "version=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
 
       - name: Restore NuGet packages
-        run: dotnet restore SubscriptionService.sln --runtime win-x64
+        run: dotnet restore SubscriptionService.sln --runtime win-x64 --source ${{ secrets.PUBLICFEEDURL }} --source ${{ secrets.PRIVATEFEED_URL }}       
 
       - name: Build code
         run: dotnet build SubscriptionService.sln --configuration Release --no-restore
@@ -126,7 +126,6 @@ jobs:
         run: |
           $serviceName = "Transaction Processing - Subscription Service"
           $servicePath = "C:\txnproc\transactionprocessing\subscriptionservice\publishOutput\SubscriptionService.Worker.exe"
-          [Environment]::SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Staging", "Machine")
           New-Service -Name $serviceName -BinaryPathName $servicePath -Description $serviceName -DisplayName $serviceName -StartupType Automatic
           Start-Service -Name $serviceName
 
@@ -164,6 +163,5 @@ jobs:
         run: |
           $serviceName = "Transaction Processing - Subscription Service"
           $servicePath = "C:\txnproc\transactionprocessing\subscriptionservice\publishOutput\SubscriptionService.Worker.exe"
-          [Environment]::SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Production", "Machine")
           New-Service -Name $serviceName -BinaryPathName $servicePath -Description $serviceName -DisplayName $serviceName -StartupType Automatic
           Start-Service -Name $serviceName

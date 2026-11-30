@@ -13,8 +13,13 @@ using SubscriptionService.Infrastructure;
 using SubscriptionService.Infrastructure.Persistence;
 using SubscriptionService.Worker;
 using SubscriptionService.Worker.Ui;
+using TransactionProcessing.CertificateDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureTransactionProcessingHttps();
+builder.WebHost.ConfigureKestrel(options => {
+    options.ListenAnyIP(8080, listenOptions => listenOptions.UseHttps());
+});
 
 var isWindowsService = WindowsServiceHelpers.IsWindowsService();
 if (isWindowsService)
@@ -147,7 +152,7 @@ builder.Services.AddHttpClient<ICatchupServiceClient, CatchupServiceClient>(clie
 {
     var baseUrl = builder.Configuration["CatchupService:BaseUrl"]
         ?? builder.Configuration["Urls"]?.Split(';', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()
-        ?? "http://localhost:8080";
+        ?? "https://localhost:8080";
     client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/", UriKind.Absolute);
     client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 });
