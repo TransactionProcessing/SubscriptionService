@@ -15,7 +15,7 @@ COPY ["src/SubscriptionService.Worker/SubscriptionService.Worker.csproj", "src/S
 COPY ["src/SubscriptionService.Application/SubscriptionService.Application.csproj", "src/SubscriptionService.Application/"]
 COPY ["src/SubscriptionService.Domain/SubscriptionService.Domain.csproj", "src/SubscriptionService.Domain/"]
 COPY ["src/SubscriptionService.Infrastructure/SubscriptionService.Infrastructure.csproj", "src/SubscriptionService.Infrastructure/"]
-dotnet restore "./src/SubscriptionService.Worker/SubscriptionService.Worker.csproj" --configfile NuGet.config
+RUN dotnet restore "src/SubscriptionService.Worker/SubscriptionService.Worker.csproj" --configfile NuGet.config
 
 COPY . .
 WORKDIR "/src/src/SubscriptionService.Worker"
