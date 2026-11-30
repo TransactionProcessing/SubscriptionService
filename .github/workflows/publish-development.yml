@@ -24,7 +24,7 @@ jobs:
           dotnet-version: 11.0.x
 
       - name: Restore NuGet packages
-        run: dotnet restore SubscriptionService.sln --runtime win-x64
+        run: dotnet restore SubscriptionService.sln --runtime win-x64 --source ${{ secrets.PUBLICFEEDURL }} --source ${{ secrets.PRIVATEFEED_URL }}
 
       - name: Build code
         run: dotnet build SubscriptionService.sln --configuration Release --no-restore
@@ -40,7 +40,7 @@ jobs:
 
       - name: Publish Images to Docker Hub
         run: |
-            docker build . --file src/SubscriptionService.Worker/Dockerfile --tag stuartferguson/subscriptionservice:master
+            docker build . --file src/SubscriptionService.Worker/Dockerfile  --tag stuartferguson/subscriptionservice:master
             docker login --username=${{ secrets.DOCKER_USERNAME }} --password=${{ secrets.DOCKER_PASSWORD }}
             docker push stuartferguson/subscriptionservice:master
 
@@ -106,6 +106,5 @@ jobs:
         run: |
           $serviceName = "Transaction Processing - Subscription Service"
           $servicePath = "C:\txnproc\transactionprocessing\subscriptionservice\publishOutput\SubscriptionService.Worker.exe"
-          [Environment]::SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Development", "Machine")
           New-Service -Name $serviceName -BinaryPathName $servicePath -Description $serviceName -DisplayName $serviceName -StartupType Automatic
           Start-Service -Name $serviceName
