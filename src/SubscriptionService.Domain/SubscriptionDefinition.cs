@@ -17,6 +17,7 @@ public sealed record SubscriptionDefinition(
     public string? OperationalReason { get; init; }
     public bool SoftDeleteParked { get; init; } = true;
     public bool EnableEventLogging { get; init; }
+    public bool IgnoreSslErrors { get; init; }
 
     public Uri Endpoint => new(EndpointUrl, UriKind.Absolute);
 }

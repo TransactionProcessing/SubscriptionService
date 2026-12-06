@@ -29,6 +29,7 @@ public sealed class CatchupServiceDbContext(DbContextOptions<CatchupServiceDbCon
             entity.Property(x => x.Name).HasMaxLength(200);
             entity.Property(x => x.Url).HasMaxLength(2048);
             entity.Property(x => x.AuthenticationScheme).HasMaxLength(200);
+            entity.Property(x => x.IgnoreSslErrors).HasDefaultValue(false);
         });
 
         modelBuilder.Entity<SubscriptionConfigurationEntity>(entity =>
