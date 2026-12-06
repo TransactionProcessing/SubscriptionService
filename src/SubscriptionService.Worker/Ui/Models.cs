@@ -36,7 +36,7 @@ public sealed record DashboardSubscriptionCard(
         public string? EndpointName { get; init; }
     }
 
-public sealed record EndpointViewModel(int EndpointId, string Name, string Url, string? AuthenticationScheme);
+public sealed record EndpointViewModel(int EndpointId, string Name, string Url, string? AuthenticationScheme, bool IgnoreSslErrors);
 
 public sealed class EndpointEditorModel
 {
@@ -48,6 +48,7 @@ public sealed class EndpointEditorModel
     [StringLength(120)]
     public string? AuthenticationScheme { get; set; }
     public string AuthenticationParametersJson { get; set; } = "{}";
+    public bool IgnoreSslErrors { get; set; }
 
     public bool TryCreate(out EndpointDefinition? endpoint, out string? error)
     {
@@ -61,7 +62,8 @@ public sealed class EndpointEditorModel
             endpoint = new EndpointDefinition(this.EndpointId, this.Name.Trim(), this.Url.Trim(),
                 string.IsNullOrWhiteSpace(this.AuthenticationScheme) && parameters.Count == 0
                     ? null
-                    : new AuthenticationConfiguration(this.AuthenticationScheme?.Trim(), parameters));
+                    : new AuthenticationConfiguration(this.AuthenticationScheme?.Trim(), parameters),
+                this.IgnoreSslErrors);
             return true;
         }
         catch (JsonException)

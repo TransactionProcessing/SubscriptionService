@@ -20,7 +20,7 @@ public sealed class SubscriptionAdminService(
     ILogger<SubscriptionAdminService> logger)
 {
     public async Task<IReadOnlyList<EndpointViewModel>> GetEndpointOptionsAsync(CancellationToken cancellationToken = default) =>
-        (await endpointStore.GetAllAsync(cancellationToken)).Select(x => new EndpointViewModel(x.EndpointId, x.Name, x.Url, x.Authentication?.Scheme)).ToArray();
+        (await endpointStore.GetAllAsync(cancellationToken)).Select(x => new EndpointViewModel(x.EndpointId, x.Name, x.Url, x.Authentication?.Scheme, x.IgnoreSslErrors)).ToArray();
 
     public Task SaveEndpointAsync(EndpointDefinition endpoint, CancellationToken cancellationToken = default) => endpointStore.UpsertAsync(endpoint, cancellationToken);
 
@@ -36,7 +36,8 @@ public sealed class SubscriptionAdminService(
             Name = endpoint.Name,
             Url = endpoint.Url,
             AuthenticationScheme = endpoint.Authentication?.Scheme,
-            AuthenticationParametersJson = endpoint.Authentication is null ? "{}" : System.Text.Json.JsonSerializer.Serialize(endpoint.Authentication.Parameters)
+            AuthenticationParametersJson = endpoint.Authentication is null ? "{}" : System.Text.Json.JsonSerializer.Serialize(endpoint.Authentication.Parameters),
+            IgnoreSslErrors = endpoint.IgnoreSslErrors
         };
     }
 

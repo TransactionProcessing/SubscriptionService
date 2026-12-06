@@ -22,11 +22,23 @@ public sealed class HttpEventDeliveryClient(HttpClient httpClient) : IEventDeliv
         request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(@event.ContentType);
         AddHeaders(request, subscription, @event);
 
-        using var response = await httpClient.SendAsync(request, timeoutCts.Token);
+        using var response = subscription.IgnoreSslErrors
+            ? await SendIgnoringSslErrorsAsync(request, timeoutCts.Token)
+            : await httpClient.SendAsync(request, timeoutCts.Token);
         var responseBody = response.Content is null ? null : await response.Content.ReadAsStringAsync(timeoutCts.Token);
         return response.IsSuccessStatusCode
             ? new DeliveryOutcome(true, ResponseStatusCode: (int)response.StatusCode, ResponseBody: responseBody)
             : DeliveryOutcome.Failure($"HTTP {(int)response.StatusCode} {response.ReasonPhrase}".Trim(), (int)response.StatusCode, responseBody);
+    }
+
+    private static async Task<HttpResponseMessage> SendIgnoringSslErrorsAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        using var handler = new HttpClientHandler
+        {
+            ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+        };
+        using var client = new HttpClient(handler);
+        return await client.SendAsync(request, cancellationToken);
     }
 
     private static void AddHeaders(HttpRequestMessage request, SubscriptionDefinition subscription, SubscriptionEvent @event)

@@ -8,7 +8,8 @@ internal static class StoreMappings
         new(entity.EndpointId, entity.Name, entity.Url,
             string.IsNullOrWhiteSpace(entity.AuthenticationScheme) && string.IsNullOrWhiteSpace(entity.AuthenticationParametersJson)
                 ? null
-                : new AuthenticationConfiguration(entity.AuthenticationScheme, JsonPersistence.DeserializeDictionary(entity.AuthenticationParametersJson)));
+                : new AuthenticationConfiguration(entity.AuthenticationScheme, JsonPersistence.DeserializeDictionary(entity.AuthenticationParametersJson)),
+            entity.IgnoreSslErrors);
 
     public static EndpointEntity ToEntity(this EndpointDefinition endpoint) => new()
     {
@@ -16,7 +17,8 @@ internal static class StoreMappings
         Name = endpoint.Name,
         Url = endpoint.Url,
         AuthenticationScheme = endpoint.Authentication?.Scheme,
-        AuthenticationParametersJson = endpoint.Authentication is null ? null : JsonPersistence.Serialize(endpoint.Authentication.Parameters)
+        AuthenticationParametersJson = endpoint.Authentication is null ? null : JsonPersistence.Serialize(endpoint.Authentication.Parameters),
+        IgnoreSslErrors = endpoint.IgnoreSslErrors
     };
 
     public static SubscriptionDefinition ToDomain(this SubscriptionConfigurationEntity entity)
@@ -41,7 +43,8 @@ internal static class StoreMappings
             OperationalState = operationalState,
             OperationalReason = entity.OperationalReason,
             SoftDeleteParked = entity.SoftDeleteParked,
-            EnableEventLogging = entity.EnableEventLogging
+            EnableEventLogging = entity.EnableEventLogging,
+            IgnoreSslErrors = endpoint.IgnoreSslErrors
         };
     }
 

@@ -33,6 +33,7 @@ else
                 </div>
                 <label class="field"><span>Name <strong aria-hidden="true">*</strong></span><InputText class="input" @bind-Value="_model.Name" /></label>
                 <label class="field"><span>URL <strong aria-hidden="true">*</strong></span><InputText class="input" @bind-Value="_model.Url" /></label>
+                <label class="field"><span><InputCheckbox @bind-Value="_model.IgnoreSslErrors" /> Ignore SSL certificate errors</span><small class="field-help">Use only for endpoints with an untrusted or self-signed certificate.</small></label>
             </section>
             <section class="form-section endpoint-auth-section">
                 <div>

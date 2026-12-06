@@ -9,6 +9,7 @@ public sealed class EndpointEntity
     public string Url { get; set; } = string.Empty;
     public string? AuthenticationScheme { get; set; }
     public string? AuthenticationParametersJson { get; set; }
+    public bool IgnoreSslErrors { get; set; }
     public ICollection<SubscriptionConfigurationEntity> Subscriptions { get; set; } = [];
 }
 
