@@ -15,12 +15,12 @@
     <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" />
     <PackageReference Include="NLog.Web.AspNetCore" />
     <PackageReference Include="TransactionProcessing.CertificateDefaults" />
+    <PackageReference Include="TransactionProcessing.ConfigurationService" />
+    <PackageReference Include="TransactionProcessing.Shared" />
   </ItemGroup>
 
   <ItemGroup>
-    <Content Update="wwwroot\**"
-             CopyToOutputDirectory="PreserveNewest"
-             CopyToPublishDirectory="Always" />
+    <Content Update="wwwroot\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" />
     <None Update="nlog.config" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
