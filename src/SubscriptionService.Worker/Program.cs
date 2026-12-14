@@ -13,13 +13,43 @@ using SubscriptionService.Infrastructure;
 using SubscriptionService.Infrastructure.Persistence;
 using SubscriptionService.Worker;
 using SubscriptionService.Worker.Ui;
+using System.Reflection;
 using TransactionProcessing.CertificateDefaults;
 
-var builder = WebApplication.CreateBuilder(args);
-builder.WebHost.ConfigureTransactionProcessingHttps();
-builder.WebHost.ConfigureKestrel(options => {
-    options.ListenAnyIP(8080, listenOptions => listenOptions.UseHttps());
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+
+// Now get the values from the config
+bool isIntegrationTest = builder.Environment.IsEnvironment("IntegrationTest");
+IReadOnlySet<IConfigurationProvider> trackedProviders = builder.Configuration.TrackConfigurationProviders(configuration =>
+{
+    configuration.AddConfigurationService(options => {
+        string? configServiceUrl = Environment.GetEnvironmentVariable("CONFIG_SERVICE_URL");
+        string baseAddress = string.IsNullOrWhiteSpace(configServiceUrl)
+            ? configuration["ConfigurationHost:BaseAddress"]!
+            : configServiceUrl;
+        options.BaseAddress = new Uri(baseAddress);
+        options.ServiceId = configuration["ConfigurationHost:ServiceId"]!;
+        options.ApiKey = configuration["ConfigurationHost:ApiKey"]!;
+
+        if (isIntegrationTest) {
+            options.HttpClient = new HttpClient(new HttpClientHandler {
+                                                                          ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true
+                                                                      });
+        }
+    });
+
+    configuration.AddInMemoryCollection(new Dictionary<string, string?> {
+                                                                            ["HealthMonitoring:Service:Version"] =
+                                                                                Assembly.GetEntryAssembly()?.GetName().Version?.ToString() ?? "0.0.0.0"
+                                                                        });
+
+    // Add any other sources you want the endpoint to include here.
+
 });
+builder.Configuration.AddEnvironmentVariables();
+
+builder.WebHost.ConfigureTransactionProcessingHttps();
+
 
 var isWindowsService = WindowsServiceHelpers.IsWindowsService();
 if (isWindowsService)
@@ -36,16 +66,6 @@ builder.Logging.ClearProviders();
 builder.Host.UseNLog();
 
 IWebHostEnvironment env = builder.Environment;
-
-builder.Configuration
-    .AddJsonFile("/home/txnproc/config/appsettings.json", optional: true, reloadOnChange: true)
-    .AddJsonFile($"/home/txnproc/config/appsettings.{env.EnvironmentName}.json", optional: true, reloadOnChange: true)
-    .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
-    .AddJsonFile($"appsettings.{env.EnvironmentName}.json", optional: true, reloadOnChange: true)
-    .AddJsonFile("hosting.json", optional: true)
-    .AddJsonFile($"hosting.{env.EnvironmentName}.json", optional: true)
-    .AddJsonFile($"/home/txnproc/config/appsettings.local.json", optional: true, reloadOnChange: true)
-    .AddEnvironmentVariables();
 
 StaticWebAssetsLoader.UseStaticWebAssets(builder.Environment, builder.Configuration);
 
@@ -179,6 +199,7 @@ app.MapEventStoreIndexEndpoints();
 app.MapSubscriptionStatusEndpoints();
 app.MapSubscriptionConfigurationEndpoints();
 app.MapEndpointEndpoints();
+app.MapConfigurationEndpoint(trackedProviders);
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
 using (var scope = app.Services.CreateScope())
