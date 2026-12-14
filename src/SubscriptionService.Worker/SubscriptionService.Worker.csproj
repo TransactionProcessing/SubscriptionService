@@ -16,6 +16,7 @@
     <PackageReference Include="NLog.Web.AspNetCore" />
     <PackageReference Include="TransactionProcessing.CertificateDefaults" />
     <PackageReference Include="TransactionProcessing.ConfigurationService" />
+    <PackageReference Include="TransactionProcessing.Shared" />
   </ItemGroup>
 
   <ItemGroup>

@@ -15,6 +15,8 @@ using SubscriptionService.Worker;
 using SubscriptionService.Worker.Ui;
 using System.Reflection;
 using TransactionProcessing.CertificateDefaults;
+using TransactionProcessing.ConfigurationService;
+using TransactionProcessing.Shared.Extensions;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
