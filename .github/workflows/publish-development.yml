@@ -88,17 +88,67 @@ jobs:
       - name: Stop and remove existing Windows service
         shell: powershell
         run: |
+          $ErrorActionPreference = 'Stop'
           $serviceName = "Transaction Processing - Subscription Service"
-          if (Get-Service -Name $serviceName -ErrorAction SilentlyContinue) {
-            Stop-Service -Name $serviceName -Force
+          $serviceInfo = Get-CimInstance Win32_Service | Where-Object Name -EQ $serviceName
+          if ($serviceInfo) {
+            Write-Host "Service state: $($serviceInfo.State); process ID: $($serviceInfo.ProcessId)"
+            $serviceProcess = $null
+            try {
+              if ($serviceInfo.ProcessId -ne 0) {
+                $serviceProcess = Get-Process -Id $serviceInfo.ProcessId -ErrorAction SilentlyContinue
+                if ($serviceProcess) { $null = $serviceProcess.Handle }
+              }
+              Stop-Service -Name $serviceName -Force
+              $service = Get-Service -Name $serviceName
+              try { $service.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(90)) }
+              finally { $service.Dispose() }
+              if ($serviceProcess -and -not $serviceProcess.WaitForExit(90000)) {
+                throw "Service process $($serviceInfo.ProcessId) did not exit within 90 seconds."
+              }
+              Write-Host 'Service stopped and original process exited.'
+            }
+            finally {
+              if ($serviceProcess) { $serviceProcess.Dispose() }
+            }
             sc.exe delete $serviceName
+            if ($LASTEXITCODE -ne 0) { throw "Service deletion failed with exit code $LASTEXITCODE." }
           }
 
       - name: Unzip deployment package
         shell: powershell
         run: |
+          $ErrorActionPreference = 'Stop'
           $deploymentPath = "C:\txnproc\transactionprocessing\subscriptionservice"
           New-Item -ItemType Directory -Path $deploymentPath -Force | Out-Null
+          $publishPath = Join-Path $deploymentPath 'publishOutput'
+          $deadline = (Get-Date).AddSeconds(60)
+          do {
+            $blockedFile = $null
+            $failure = $null
+            if (Test-Path -LiteralPath $publishPath) {
+              foreach ($file in Get-ChildItem -LiteralPath $publishPath -Recurse -File | Where-Object Extension -In '.dll', '.exe') {
+                try {
+                  $stream = [System.IO.File]::Open($file.FullName, 'Open', 'ReadWrite', 'None')
+                  $stream.Dispose()
+                }
+                catch [System.IO.IOException], [System.UnauthorizedAccessException] {
+                  $blockedFile = $file
+                  $failure = $_.Exception.Message
+                  break
+                }
+              }
+            }
+            if ($blockedFile) {
+              Write-Host "Waiting for $($blockedFile.FullName): $failure"
+              if ((Get-Date) -ge $deadline) {
+                Write-Host "Runner identity: $([System.Security.Principal.WindowsIdentity]::GetCurrent().Name); attributes: $($blockedFile.Attributes)"
+                Get-Acl -LiteralPath $blockedFile.FullName | Format-List Owner, AccessToString | Out-Host
+                throw "File remained unavailable for 60 seconds: $($blockedFile.FullName). $failure"
+              }
+              Start-Sleep -Seconds 2
+            }
+          } while ($blockedFile)
           Expand-Archive -Path subscriptionservice.zip -DestinationPath $deploymentPath -Force
 
       - name: Install and start Windows service
