@@ -14,7 +14,6 @@ using SubscriptionService.Infrastructure.Persistence;
 using SubscriptionService.Worker;
 using SubscriptionService.Worker.Ui;
 using System.Reflection;
-using TransactionProcessing.CertificateDefaults;
 using TransactionProcessing.ConfigurationService;
 using TransactionProcessing.Shared.Extensions;
 
@@ -50,7 +49,7 @@ IReadOnlySet<IConfigurationProvider> trackedProviders = builder.Configuration.Tr
 });
 builder.Configuration.AddEnvironmentVariables();
 
-builder.WebHost.ConfigureTransactionProcessingHttps();
+builder.ConfigureSubscriptionServiceHttps();
 
 
 var isWindowsService = WindowsServiceHelpers.IsWindowsService();
